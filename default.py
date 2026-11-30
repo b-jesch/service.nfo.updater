@@ -140,7 +140,7 @@ class NFOUpdater(xbmc.Monitor):
                     xml_playcount = ElTr.SubElement(tag, 'playcount') if tag.find('playcount') is None else tag.find('playcount')
                     xml_playcount.text = str(playcount)
 
-            # convert to pretty formatted xml, remove temporal root element and write out
+            # convert to pretty formatted XML, remove temporal root element and write out
             pretty_xml = minidom.parseString(ElTr.tostring(root)).toprettyxml(indent='\t', newl=os.linesep)
             with xbmcvfs.File(nfo, 'w') as f:
                 result = f.write(cleanup_xml(pretty_xml))
@@ -152,7 +152,8 @@ class NFOUpdater(xbmc.Monitor):
                 raise PermissionError('NFO update/creation failed.')
 
         except (ElTr.ParseError, FileNotFoundError, PermissionError) as e:
-            log('Error processing NFO: %s' % e.msg, xbmc.LOGERROR)
+            if hasattr(e, 'message'): log('Error processing NFO: %s' % e.message, xbmc.LOGERROR)
+            elif hasattr(e, 'msg'): log('Error processing NFO: %s' % e.msg, xbmc.LOGERROR)
             return False
 
     # main loop
