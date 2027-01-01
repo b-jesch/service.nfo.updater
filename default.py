@@ -110,15 +110,19 @@ class NFOUpdater(xbmc.Monitor):
             log('No %s for file "%s", try movie.nfo' % (nfo, data['file']))
             nfo = os.path.join(os.path.dirname(data['file']), 'movie.nfo')
 
-        if not xbmcvfs.exists(nfo):
-            log('No %s for file "%s"' % (nfo, data['file']))
-            raise FileNotFoundError
-
         try:
+            if not xbmcvfs.exists(nfo):
+                raise FileNotFoundError('No %s for file "%s"' % (nfo, data['file']))
+
             with xbmcvfs.File(nfo, 'r') as nfo_file: nfo_xml = nfo_file.read()
 
             # make Kodi's NFOs valid by adding a temporal root element as multiepisode NFOs are malformed XMLs
-            xml = ElTr.ElementTree(ElTr.fromstring(re.sub(r"(<\?xml[^>]+\?>)", r"\1<nfo>", nfo_xml) + "</nfo>"))
+            xml_content = nfo_xml.lstrip('\ufeff')
+            if re.search(r"<\?xml[^>]+\?>", xml_content):
+                wrapped_xml = re.sub(r"(<\?xml[^>]+\?>)", r"\1<nfo>", xml_content, count=1) + "</nfo>"
+            else:
+                wrapped_xml = "<nfo>" + xml_content + "</nfo>"
+            xml = ElTr.ElementTree(ElTr.fromstring(wrapped_xml))
             root = xml.getroot()
             for tag in root.findall(nforoot):
 
@@ -152,8 +156,7 @@ class NFOUpdater(xbmc.Monitor):
                 raise PermissionError('NFO update/creation failed.')
 
         except (ElTr.ParseError, FileNotFoundError, PermissionError) as e:
-            if hasattr(e, 'message'): log('Error processing NFO: %s' % e.message, xbmc.LOGERROR)
-            elif hasattr(e, 'msg'): log('Error processing NFO: %s' % e.msg, xbmc.LOGERROR)
+            log('Error processing NFO: %s' % e, xbmc.LOGERROR)
             return False
 
     # main loop
